@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova3D Atelier - Tasarım 3D Baskı Koleksiyonu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            accent: '#10b981',
+                            pink: '#ec4899'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(0, 0, 0, 0.05)',
+                        'card': '0 4px 20px -2px rgba(99, 102, 241, 0.08)',
+                        'glow': '0 0 25px rgba(99, 102, 241, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        .clean-glass {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 35px -10px rgba(99, 102, 241, 0.12);
+        }
+        /* Page Transition Animations */
+        .page-view {
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Active Nav Styling */
+        .nav-link.active {
+            color: #4f46e5;
+            position: relative;
+        }
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 0;
+            width: 100%;
+            height: 2.5px;
+            background-color: #4f46e5;
+            border-radius: 99px;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-slate-800 selection:bg-brand-500 selection:text-white flex flex-col min-h-screen">
+
+    <header class="fixed top-0 left-0 w-full z-40 clean-glass border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <button onclick="navigateTo('home')" class="flex items-center gap-3 group text-left">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-accent p-0.5 shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
+                    <div class="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
+                        <i class="fa-solid fa-cube text-brand-600 text-lg"></i>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-display font-black text-xl tracking-wide text-slate-900 leading-none">
+                        NOVA<span class="text-brand-600">3D</span>
+                    </span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Atelier</span>
+                </div>
+            </button>
+
+            <!-- Multi-Page Desktop Navigation Links -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
+                <button onclick="navigateTo('home')" id="nav-home" class="nav-link active hover:text-brand-600 transition-colors py-1">Ana Sayfa</button>
+                <button onclick="navigateTo('catalog')" id="nav-catalog" class="nav-link hover:text-brand-600 transition-colors py-1">Ürün Kataloğu</button>
+                <button onclick="navigateTo('about')" id="nav-about" class="nav-link hover:text-brand-600 transition-colors py-1">Hakkımızda & Kalite</button>
+                <button onclick="navigateTo('contact')" id="nav-contact" class="nav-link hover:text-brand-600 transition-colors py-1">İletişim & SSS</button>
+            </nav>
+
+            <!-- Actions & Cart -->
+            <div class="flex items-center gap-3">
+                <button id="searchOpenBtn" onclick="toggleSearchModal(true)" class="p-2.5 rounded-xl text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition-all">
+                    <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                </button>
+                
+                <button id="cartToggleBtn" class="relative px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-brand-600 text-white font-semibold text-sm transition-all shadow-md flex items-center gap-2.5">
+                    <i class="fa-solid fa-bag-shopping text-brand-accent"></i>
+                    <span class="hidden sm:inline">Sepetim</span>
+                    <span id="cartCountBadge" class="w-5 h-5 rounded-full bg-brand-accent text-slate-950 font-extrabold text-xs flex items-center justify-center">0</span>
+                </button>
+
+                <button id="mobileMenuBtn" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer Navigation Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-b border-slate-200 px-6 py-5 space-y-3 shadow-xl">
+            <button onclick="navigateTo('home')" class="block w-full text-left font-bold text-slate-700 hover:text-brand-600 py-2 border-b border-slate-100">Ana Sayfa</button>
+            <button onclick="navigateTo('catalog')" class="block w-full text-left font-bold text-slate-700 hover:text-brand-600 py-2 border-b border-slate-100">Ürün Kataloğu</button>
+            <button onclick="navigateTo('about')" class="block w-full text-left font-bold text-slate-700 hover:text-brand-600 py-2 border-b border-slate-100">Hakkımızda & Kalite</button>
+            <button onclick="navigateTo('contact')" class="block w-full text-left font-bold text-slate-700 hover:text-brand-600 py-2">İletişim & SSS</button>
+        </div>
+    </header>
+
+    <div id="cartDrawer" class="fixed inset-0 z-50 pointer-events-none transition-opacity duration-300 opacity-0">
+        <div id="cartBackdrop" class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div class="w-screen max-w-md bg-white shadow-2xl flex flex-col pointer-events-auto transform transition-transform duration-300 translate-x-full" id="cartContent">
+                
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-bag-shopping text-brand-600 text-xl"></i>
+                        <h3 class="text-lg font-extrabold text-slate-900">Alışveriş Sepetiniz</h3>
+                    </div>
+                    <button id="cartCloseBtn" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div id="cartItemsList" class="flex-1 overflow-y-auto p-6 space-y-4">
+                    <div id="emptyCartMsg" class="text-center py-16 text-slate-400 space-y-3">
+                        <i class="fa-solid fa-box-open text-5xl text-slate-300"></i>
+                        <p class="font-medium text-sm">Sepetinizde henüz ürün bulunmuyor.</p>
+                        <button onclick="navigateTo('catalog'); toggleCart(false);" class="inline-block px-5 py-2.5 rounded-xl bg-brand-50 text-brand-600 font-bold text-xs hover:bg-brand-100 transition-colors">
+                            Modelleri İncele
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-slate-100 bg-slate-50/80 space-y-4">
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between text-slate-500">
+                            <span>Ara Toplam:</span>
+                            <span id="subtotalPrice" class="font-mono font-bold text-slate-800">₺0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-500">
+                            <span>Kargo:</span>
+                            <span id="shippingPrice" class="font-mono font-bold text-emerald-600">Ücretsiz</span>
+                        </div>
+                        <div class="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200">
+                            <span>Toplam Tutar:</span>
+                            <span id="totalPriceCart" class="font-mono text-brand-600">₺0.00</span>
+                        </div>
+                    </div>
+
+                    <button id="checkoutBtn" onclick="checkoutAction()" class="w-full py-4 rounded-xl bg-slate-900 hover:bg-brand-600 text-white font-bold text-sm tracking-wide transition-all shadow-lg flex items-center justify-center gap-2">
+                        <span>Siparişi Tamamla</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="searchModal" class="fixed inset-0 z-50 pointer-events-none opacity-0 transition-opacity duration-200 flex items-start justify-center pt-24 px-4">
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="toggleSearchModal(false)"></div>
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl z-10 p-6 pointer-events-auto transform transition-transform scale-95" id="searchModalBox">
+            <div class="flex items-center gap-3 border-b border-slate-200 pb-4">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-lg"></i>
+                <input type="text" id="searchInput" placeholder="Model adı, vazo, heykel veya organizer ara..." class="w-full text-base font-medium outline-none bg-transparent placeholder-slate-400">
+                <button onclick="toggleSearchModal(false)" class="text-xs font-bold text-slate-400 hover:text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">ESC</button>
+            </div>
+            <div id="searchResults" class="mt-4 max-h-80 overflow-y-auto space-y-2 text-sm">
+                <p class="text-xs text-slate-400 py-4 text-center">Aramaya başlamak için bir kelime yazın...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER (MULTI-PAGE VIEWS) -->
+    <main class="flex-1 pt-20">
+
+        <!-- ================= PAGE 1: HOME ================= -->
+        <section id="page-home" class="page-view">
+            
+            <!-- Hero Banner -->
+            <div class="relative pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-brand-50/50 via-slate-50 to-slate-50 overflow-hidden">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                        
+                        <div class="lg:col-span-7 space-y-8 text-center lg:text-left">
+                            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm text-brand-600 text-xs sm:text-sm font-bold">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> 3D Baskı Tasarım Koleksiyonu
+                            </div>
+
+                            <h1 class="text-4xl sm:text-6xl font-display font-black tracking-tight text-slate-900 leading-[1.15]">
+                                HAYATINIZA ŞIKLIK KATAN <br>
+                                <span class="bg-clip-text text-transparent bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-accent">3D OBJELER</span>
+                            </h1>
+
+                            <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                                Hassas 3D yazıcılarımızla üretilen, modern mimari dekorasyon ürünleri, parametrik vazolar, masaüstü düzenleyiciler ve koleksiyonluk heykelcikler kapınızda.
+                            </p>
+
+                            <!-- Stat Badges -->
+                            <div class="grid grid-cols-3 gap-4 pt-2 max-w-lg mx-auto lg:mx-0">
+                                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-soft text-center">
+                                    <span class="block font-display font-black text-2xl text-brand-600">0.08 mm</span>
+                                    <span class="text-xs font-medium text-slate-500">Pürüzsüz Katman</span>
+                                </div>
+                                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-soft text-center">
+                                    <span class="block font-display font-black text-2xl text-emerald-600">%100</span>
+                                    <span class="text-xs font-medium text-slate-500">Biyo PLA Malzeme</span>
+                                </div>
+                                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-soft text-center">
+                                    <span class="block font-display font-black text-2xl text-indigo-600">50+</span>
+                                    <span class="text-xs font-medium text-slate-500">Özel Tasarım</span>
+                                </div>
+                            </div>
+
+                            <!-- CTA Buttons -->
+                            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
+                                <button onclick="navigateTo('catalog')" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-3">
+                                    <i class="fa-solid fa-store"></i> Kataloğu İncele
+                                </button>
+                                <button onclick="navigateTo('contact')" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-semibold text-base border border-slate-200 shadow-sm transition-all flex items-center justify-center gap-3">
+                                    <i class="fa-solid fa-envelope text-brand-600"></i> Özel Sipariş Al
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Hero 3D Card -->
+                        <div class="lg:col-span-5">
+                            <div class="relative w-full aspect-square rounded-3xl bg-white border border-slate-200 p-3 shadow-xl overflow-hidden group flex flex-col justify-between min-h-[340px]">
+                                <div class="absolute top-6 left-6 z-20 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-2 shadow-sm pointer-events-none">
+                                    <i class="fa-solid fa-arrows-spin text-brand-600 animate-spin"></i>
+                                    <span>Canlı 3D Model İnceleme</span>
+                                </div>
+                                
+                                <div class="absolute top-6 right-6 z-20 flex gap-2">
+                                    <button onclick="toggleHeroWireframe()" title="Tel Kafes Modu" class="w-8 h-8 rounded-xl bg-white/90 hover:bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-xs shadow-sm transition-all hover:scale-105 active:scale-95">
+                                        <i class="fa-solid fa-vector-square text-brand-600"></i>
+                                    </button>
+                                    <button onclick="resetHeroCam()" title="Kamerayı Sıfırla" class="w-8 h-8 rounded-xl bg-white/90 hover:bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-xs shadow-sm transition-all hover:scale-105 active:scale-95">
+                                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                                    </button>
+                                </div>
+
+                                <!-- 3D Canvas Box -->
+                                <div id="hero3dCanvas" class="absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-b from-slate-100 via-slate-100 to-slate-200/80 cursor-grab active:cursor-grabbing"></div>
+                                
+                                <!-- Interactive Controls Directly on Hero -->
+                                <div class="absolute bottom-4 left-4 right-4 z-20 bg-white/95 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-lg space-y-2.5">
+                                    <div class="flex items-center justify-between text-xs font-medium flex-wrap gap-2">
+                                        <span class="text-slate-600 font-bold">Model Seçimi:</span>
+                                        <div class="flex gap-1.5">
+                                            <button onclick="changeHeroModel('vase', this)" class="hero-model-btn px-2.5 py-1 rounded-lg bg-brand-600 text-white text-[11px] font-bold transition-all">Vazo</button>
+                                            <button onclick="changeHeroModel('organizer', this)" class="hero-model-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all">Organizer</button>
+                                            <button onclick="changeHeroModel('artifact', this)" class="hero-model-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all">Heykel</button>
+                                            <button onclick="changeHeroModel('lamp', this)" class="hero-model-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all">Lamba</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                                        <span class="text-slate-500 font-medium">Filaman Rengi:</span>
+                                        <div class="flex gap-2">
+                                            <button onclick="changeHeroColor(0x4f46e5)" class="w-5 h-5 rounded-full bg-indigo-600 ring-2 ring-brand-600 ring-offset-1 transition-transform hover:scale-110" title="İndigo Mor"></button>
+                                            <button onclick="changeHeroColor(0x10b981)" class="w-5 h-5 rounded-full bg-emerald-500 transition-transform hover:scale-110" title="Zümrüt Yeşili"></button>
+                                            <button onclick="changeHeroColor(0xf59e0b)" class="w-5 h-5 rounded-full bg-amber-500 transition-transform hover:scale-110" title="Kehribar Sarı"></button>
+                                            <button onclick="changeHeroColor(0xf43f5e)" class="w-5 h-5 rounded-full bg-rose-500 transition-transform hover:scale-110" title="Gül Pembesi"></button>
+                                            <button onclick="changeHeroColor(0x1e293b)" class="w-5 h-5 rounded-full bg-slate-800 transition-transform hover:scale-110" title="Mat Siyah"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Featured Categories Showcase -->
+            <div class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-end mb-10">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-brand-600">KOLEKSİYONLAR</span>
+                        <h2 class="text-3xl font-display font-black text-slate-900 mt-1">Öne Çıkan Kategoriler</h2>
+                    </div>
+                    <button onclick="navigateTo('catalog')" class="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                        Tümünü Gör <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div onclick="navigateTo('catalog', 'dekorasyon')" class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft hover:shadow-xl transition-all cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-vase"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-1">Ev & Dekorasyon</h3>
+                        <p class="text-xs text-slate-500">Parametrik vazolar, saksılar ve duvar panelleri.</p>
+                    </div>
+
+                    <div onclick="navigateTo('catalog', 'masaustu')" class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft hover:shadow-xl transition-all cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-1">Masaüstü & Düzenleyici</h3>
+                        <p class="text-xs text-slate-500">Petek organizerlar, kablo düzenleyici ve standlar.</p>
+                    </div>
+
+                    <div onclick="navigateTo('catalog', 'figur')" class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft hover:shadow-xl transition-all cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-chess-knight"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-1">Figür & Sanat</h3>
+                        <p class="text-xs text-slate-500">Low-poly heykeller ve mimari koleksiyon objeleri.</p>
+                    </div>
+
+                    <div onclick="navigateTo('catalog', 'aydinlatma')" class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft hover:shadow-xl transition-all cursor-pointer group">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-1">Aydınlatma</h3>
+                        <p class="text-xs text-slate-500">Voronoi dokulu abajur ve ortam lambaları.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Home Callout to Custom Order / WhatsApp -->
+            <div class="py-12 bg-white border-t border-slate-200">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="bg-gradient-to-r from-slate-900 to-indigo-950 rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
+                        <div class="space-y-4 text-center lg:text-left">
+                            <span class="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-xs font-bold uppercase tracking-wider">Özel Üretim Tasarım</span>
+                            <h2 class="text-2xl sm:text-4xl font-display font-black">Hayalinizdeki Modeli Birlikte Üretelim</h2>
+                            <p class="text-slate-300 text-xs sm:text-sm max-w-xl">İster kendi fikriniz ister katalog dışı özel bir tasarım; istediğiniz renk, boyut ve adette yüksek hassasiyetli 3D baskı hazırlıyoruz.</p>
+                        </div>
+                        <a href="https://wa.me/905000000000?text=Merhaba,%20özel%203D%20baskı%20siparişi%20vermek%20istiyorum." target="_blank" class="px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm whitespace-nowrap shadow-lg transition-all flex items-center gap-3">
+                            <i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp İle Özel Sipariş Al
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= PAGE 2: CATALOG ================= -->
+        <section id="page-catalog" class="page-view hidden py-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Catalog Header & Controls -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-soft mb-10 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-3xl font-display font-black text-slate-900">3D Ürün Kataloğu</h1>
+                            <p class="text-xs text-slate-500 mt-1">Özel hassasiyetle üretilen hazır koleksiyon modellerimiz.</p>
+                        </div>
+                        
+                        <!-- Search & Sort Bar -->
+                        <div class="flex items-center gap-3">
+                            <div class="relative flex-1 sm:w-64">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="catalogSearchInput" placeholder="Katalogda ara..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Filter Tabs -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-t border-slate-100 pt-4">
+                        <button class="cat-tab-btn px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs whitespace-nowrap shadow-sm transition-all" data-category="all">Tüm Modeller</button>
+                        <button class="cat-tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs whitespace-nowrap hover:bg-slate-200 transition-all" data-category="dekorasyon">Ev & Dekorasyon</button>
+                        <button class="cat-tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs whitespace-nowrap hover:bg-slate-200 transition-all" data-category="masaustu">Masaüstü & Organizer</button>
+                        <button class="cat-tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs whitespace-nowrap hover:bg-slate-200 transition-all" data-category="figur">Figür & Sanat</button>
+                        <button class="cat-tab-btn px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs whitespace-nowrap hover:bg-slate-200 transition-all" data-category="aydinlatma">Aydınlatma</button>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Products will be injected dynamically via JS -->
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= PAGE 3: 3D STUDIO ================= -->
+        <section id="page-studio" class="page-view hidden py-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="text-xs font-bold uppercase tracking-widest text-brand-600">CANLI 3D ÖZELLEŞTİRİCİ</span>
+                    <h1 class="text-3xl sm:text-4xl font-display font-black text-slate-900 mt-1">3D Renk & Dokuma Stüdyosu</h1>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-2">Model seçin, filaman rengini ve dokusunu 360° inceleyip sipariş verin.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- 3D Viewport Box -->
+                    <div class="lg:col-span-8 bg-slate-100 rounded-3xl p-4 border border-slate-200 relative min-h-[460px] sm:min-h-[540px] flex flex-col justify-between overflow-hidden shadow-inner">
+                        <div class="flex items-center justify-between z-10 p-2">
+                            <div class="bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-hand-pointer text-brand-600"></i>
+                                <span>Fare ile 360° Döndürün</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button id="studioWireframeBtn" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm flex items-center gap-1.5 transition-all">
+                                    <i class="fa-solid fa-vector-square text-brand-600"></i> Tel Kafes
+                                </button>
+                                <button id="studioResetCamBtn" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm">
+                                    <i class="fa-solid fa-arrow-rotate-left"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Canvas container -->
+                        <div id="studioCanvas" class="absolute inset-0 cursor-grab active:cursor-grabbing"></div>
+
+                        <div class="z-10 bg-white/90 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Baskı Süresi Tahmini: <strong id="studioTimeEst" class="text-slate-800">~3 Saat 40 Dakika</strong></span>
+                            <span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Stokta Hazır Filament</span>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Customization Controls -->
+                    <div class="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200 shadow-soft space-y-6">
+                        
+                        <!-- Model Selection -->
+                        <div class="space-y-3">
+                            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider">Model Seçimi</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectStudioModel('vase')" class="model-select-btn p-3 rounded-xl border-2 border-brand-600 bg-brand-50/50 text-xs font-bold text-brand-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-cube"></i> Parametrik Vazo
+                                </button>
+                                <button onclick="selectStudioModel('organizer')" class="model-select-btn p-3 rounded-xl border border-slate-200 hover:border-brand-500 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-cubes"></i> Petek Organizer
+                                </button>
+                                <button onclick="selectStudioModel('artifact')" class="model-select-btn p-3 rounded-xl border border-slate-200 hover:border-brand-500 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-gem"></i> Geometrik Figür
+                                </button>
+                                <button onclick="selectStudioModel('lamp')" class="model-select-btn p-3 rounded-xl border border-slate-200 hover:border-brand-500 text-xs font-bold text-slate-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-lightbulb"></i> Voronoi Lamba
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Color Swatches -->
+                        <div class="space-y-3">
+                            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider">Filament Rengi</label>
+                            <div class="grid grid-cols-6 gap-2">
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-indigo-600 ring-2 ring-brand-600 ring-offset-2 transition-transform hover:scale-105" data-color="0x4f46e5"></button>
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-emerald-500 transition-transform hover:scale-105" data-color="0x10b981"></button>
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-amber-500 transition-transform hover:scale-105" data-color="0xf59e0b"></button>
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-rose-500 transition-transform hover:scale-105" data-color="0xf43f5e"></button>
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-cyan-500 transition-transform hover:scale-105" data-color="0x06b6d4"></button>
+                                <button class="studio-color-btn w-10 h-10 rounded-xl bg-slate-800 transition-transform hover:scale-105" data-color="0x1e293b"></button>
+                            </div>
+                        </div>
+
+                        <!-- Material Type Finish -->
+                        <div class="space-y-3">
+                            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider">Yüzey Bitişi / Materyal</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-brand-500 transition-all">
+                                    <div class="flex items-center gap-2">
+                                        <input type="radio" name="studioMat" value="matte" checked onchange="updateStudioMaterial('matte')" class="accent-brand-600">
+                                        <span class="text-xs font-semibold text-slate-800">Mat Premium PLA+</span>
+                                    </div>
+                                    <span class="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-bold">Standard</span>
+                                </label>
+
+                                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-brand-500 transition-all">
+                                    <div class="flex items-center gap-2">
+                                        <input type="radio" name="studioMat" value="silk" onchange="updateStudioMaterial('silk')" class="accent-brand-600">
+                                        <span class="text-xs font-semibold text-slate-800">Parlak Silk İpek PLA</span>
+                                    </div>
+                                    <span class="text-[10px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded font-bold">+₺40</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Price Output -->
+                        <div class="pt-4 border-t border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 block uppercase">Hesaplanan Fiyat</span>
+                                <span id="studioPriceTag" class="font-mono font-black text-2xl text-slate-900">₺290.00</span>
+                            </div>
+                        </div>
+
+                        <button id="studioAddToCartBtn" class="w-full py-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm transition-all shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bag-shopping"></i> Özelleştirilmiş Ürünü Ekle
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PAGE 4: ABOUT ================= -->
+        <section id="page-about" class="page-view hidden py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="text-center max-w-2xl mx-auto mb-16">
+                    <span class="text-xs font-bold uppercase tracking-widest text-brand-600">TEKNOLOJİ VE KALİTE</span>
+                    <h1 class="text-3xl sm:text-4xl font-display font-black text-slate-900 mt-1">3D Baskı Üretim Hassasiyetimiz</h1>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-2">Endüstriyel standartlarda filamentler ve pürüzsüz katman çözünürlüğü.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-soft text-center space-y-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-leaf"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Çevre Dostu Mısır Nişastası</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Ürünlerimizin tamamı doğada biyolojik olarak çözünebilen organic PLA (Polilaktik Asit) materyalleri ile üretilir.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-soft text-center space-y-4">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">0.08 mm Ultra Katman</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Mikron seviyedeki nozül hassasiyeti sayesinde belirgin çizgi izleri olmadan pürüzsüz yüzeyler elde edilir.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-soft text-center space-y-4">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-truck-fast"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">24 Saatte Kargoda</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Aktif çalışan 3D yazıcı çiftliğimiz sayesinde siparişleriniz aynı gün üretime girer ve ertesi gün kargolanır.</p>
+                    </div>
+                </div>
+
+                <!-- Process Steps -->
+                <div class="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-soft">
+                    <h2 class="text-2xl font-display font-black text-slate-900 text-center mb-10">Üretim Sürecimiz Nasıl Çalışır?</h2>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-6 text-center">
+                        <div class="space-y-3">
+                            <span class="w-10 h-10 rounded-full bg-slate-900 text-white font-black text-sm flex items-center justify-center mx-auto">1</span>
+                            <h4 class="font-bold text-slate-900 text-sm">Model & Parametre</h4>
+                            <p class="text-xs text-slate-500">Parametrik ve estetik 3D modeller dilimleme yazılımında optimize edilir.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <span class="w-10 h-10 rounded-full bg-brand-600 text-white font-black text-sm flex items-center justify-center mx-auto">2</span>
+                            <h4 class="font-bold text-slate-900 text-sm">Hassas Baskı</h4>
+                            <p class="text-xs text-slate-500">Kapalı kasa 3D yazıcılarda sabitleştirilmiş sıcaklıkla katman katman üretilir.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <span class="w-10 h-10 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center mx-auto">3</span>
+                            <h4 class="font-bold text-slate-900 text-sm">Yüzey Temizliği</h4>
+                            <p class="text-xs text-slate-500">Baskı sonrası elle zımparalama ve çapak temizliği titizlikle yapılır.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <span class="w-10 h-10 rounded-full bg-emerald-600 text-white font-black text-sm flex items-center justify-center mx-auto">4</span>
+                            <h4 class="font-bold text-slate-900 text-sm">Korumalı Paket</h4>
+                            <p class="text-xs text-slate-500">Darbe emici hava kabarcıklı ambalajlarla kargoya teslim edilir.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= PAGE 5: CONTACT & FAQ ================= -->
+        <section id="page-contact" class="page-view hidden py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                    
+                    <!-- Contact Form -->
+                    <div class="lg:col-span-6 bg-white p-8 rounded-3xl border border-slate-200 shadow-soft space-y-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">BİZE ULAŞIN</span>
+                            <h2 class="text-2xl font-display font-black text-slate-900 mt-1">Sorularınız İçin Yazın</h2>
+                            <p class="text-xs text-slate-500 mt-1">Özel boyut talepleriniz veya toplu siparişleriniz için iletişim formunu doldurabilirsiniz.</p>
+                        </div>
+
+                        <form id="contactForm" onsubmit="handleContactSubmit(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Adınız Soyadınız</label>
+                                <input type="text" required placeholder="Ahmet Yılmaz" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">E-Posta Adresiniz</label>
+                                <input type="email" required placeholder="ahmet@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Mesajınız</label>
+                                <textarea rows="4" required placeholder="Sormak istediğiniz detaylar..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-brand-600"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-brand-600 text-white font-bold text-xs transition-all shadow-md">
+                                Mesajı Gönder
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- FAQ & Details -->
+                    <div class="lg:col-span-6 space-y-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">MERAK EDİLENLER</span>
+                            <h2 class="text-2xl font-display font-black text-slate-900 mt-1">Sıkça Sorulan Sorular</h2>
+                        </div>
+
+                        <!-- WhatsApp Fast Support Banner -->
+                        <div class="p-6 rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-extrabold text-sm">WhatsApp Hızlı Destek Hatı</h4>
+                                    <p class="text-xs text-emerald-100">Özel model tasarımları & anlık sorularınız için</p>
+                                </div>
+                            </div>
+                            <a href="https://wa.me/905000000000?text=Merhaba,%203D%20bask%C4%B1%20%C3%BCr%C3%BCnleri%20ve%20%C3%B6zel%20sipari%C5%9Fler%20hakk%C4%B1nda%20bilgi%20almak%20istiyorum." target="_blank" class="inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-white text-emerald-700 font-extrabold text-xs hover:bg-emerald-50 transition-colors shadow-sm">
+                                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp ile İletişime Geç
+                            </a>
+                        </div>
+
+                        <div class="space-y-3">
+                            <details class="bg-white rounded-2xl p-5 border border-slate-200 group [&_summary::-webkit-details-marker]:hidden">
+                                <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-sm">
+                                    <span>3D baskı ürünler dayanıklı mıdır?</span>
+                                    <span class="ml-1.5 text-brand-600 group-open:-rotate-180 transition-transform">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </span>
+                                </summary>
+                                <p class="mt-3 text-xs text-slate-500 leading-relaxed">
+                                    Evet, ürünlerimiz iç doluluk oranı %20-%40 arasında ayarlanarak günlük kullanıma ve darbelere karşı oldukça mukavemetli olacak şekilde üretilir.
+                                </p>
+                            </details>
+
+                            <details class="bg-white rounded-2xl p-5 border border-slate-200 group [&_summary::-webkit-details-marker]:hidden">
+                                <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-sm">
+                                    <span>Vazolar su sızdırır mı?</span>
+                                    <span class="ml-1.5 text-brand-600 group-open:-rotate-180 transition-transform">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </span>
+                                </summary>
+                                <p class="mt-3 text-xs text-slate-500 leading-relaxed">
+                                    Tüm vazo ve saksı modellerimizin iç yüzeyi özel su sızdırmazlık kaplaması ile güçlendirilerek kargolanır. Canlı çiçeklerle güvenle kullanabilirsiniz.
+                                </p>
+                            </details>
+
+                            <details class="bg-white rounded-2xl p-5 border border-slate-200 group [&_summary::-webkit-details-marker]:hidden">
+                                <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-sm">
+                                    <span>Kargoda kırılma garantisi var mı?</span>
+                                    <span class="ml-1.5 text-brand-600 group-open:-rotate-180 transition-transform">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </span>
+                                </summary>
+                                <p class="mt-3 text-xs text-slate-500 leading-relaxed">
+                                    %100 Kırılma Garantimiz mevcuttur. Taşıma sırasında zarar gören ürünler fotoğraflandığı takdirde anında ücretsiz yeniden basılıp gönderilir.
+                                </p>
+                            </details>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-12 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <span class="font-display font-black text-xl text-slate-900">NOVA<span class="text-brand-600">3D</span></span>
+                    <p class="text-xs text-slate-500 mt-2 leading-relaxed">Eviniz ve çalışma alanınız için estetik, fonksiyonel ve çevreci 3D tasarım ürünleri.</p>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">Sayfalar</h4>
+                    <ul class="text-xs text-slate-500 space-y-2">
+                        <li><button onclick="navigateTo('home')" class="hover:text-brand-600">Ana Sayfa</button></li>
+                        <li><button onclick="navigateTo('catalog')" class="hover:text-brand-600">Ürün Kataloğu</button></li>
+                        <li><button onclick="navigateTo('about')" class="hover:text-brand-600">Hakkımızda</button></li>
+                        <li><button onclick="navigateTo('contact')" class="hover:text-brand-600">İletişim & SSS</button></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">Kategoriler</h4>
+                    <ul class="text-xs text-slate-500 space-y-2">
+                        <li><button onclick="navigateTo('catalog', 'dekorasyon')" class="hover:text-brand-600">Ev & Dekorasyon</button></li>
+                        <li><button onclick="navigateTo('catalog', 'masaustu')" class="hover:text-brand-600">Masaüstü Düzenleyiciler</button></li>
+                        <li><button onclick="navigateTo('catalog', 'figur')" class="hover:text-brand-600">Sanat & Heykel</button></li>
+                        <li><button onclick="navigateTo('catalog', 'aydinlatma')" class="hover:text-brand-600">Aydınlatma</button></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">Sosyal Medya</h4>
+                    <div class="flex gap-3">
+                        <a href="#" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-600 hover:text-white transition-colors"><i class="fa-brands fa-instagram text-xs"></i></a>
+                        <a href="#" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-600 hover:text-white transition-colors"><i class="fa-brands fa-pinterest text-xs"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-slate-100 pt-6 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-4">
+                <div class="text-center sm:text-left">
+                    <p>&copy; 2026 Nova3D Atelier. Tüm hakları saklıdır.</p>
+                    <!-- Ekip İmzası / Credits -->
+                    <div class="mt-2.5 flex flex-wrap justify-center sm:justify-start gap-2 text-[11px] text-slate-500">
+                        <span class="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200/60 shadow-xs">
+                            <i class="fa-solid fa-cube text-brand-600"></i>
+                            <span>3D Modeling & Printing: <strong class="text-slate-800">Enes Talha C.</strong></span>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200/60 shadow-xs">
+                            <i class="fa-solid fa-code text-brand-600"></i>
+                            <span>Website Developer & Fikir Üreticisi: <strong class="text-slate-800">Kağan A.</strong></span>
+                        </span>
+                    </div>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <i class="fa-brands fa-cc-visa text-lg"></i>
+                    <i class="fa-brands fa-cc-mastercard text-lg"></i>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating WhatsApp Widget Button -->
+    <div class="fixed bottom-6 right-6 z-50 flex items-center gap-3 group">
+        <div class="hidden sm:block bg-slate-900 text-white text-xs font-bold py-2 px-3.5 rounded-2xl shadow-xl border border-slate-800 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
+            💬 WhatsApp Canlı Destek
+        </div>
+        <a href="https://wa.me/905000000000?text=Merhaba,%203D%20bask%C4%B1%20%C3%BCr%C3%BCnleri%20ve%20%C3%B6zel%20sipari%C5%9Fler%20hakk%C4%B1nda%20bilgi%20almak%20istiyorum." 
+           target="_blank" 
+           rel="noopener noreferrer"
+           aria-label="WhatsApp Destek Hatı"
+           class="relative w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-xl shadow-emerald-500/30 hover:scale-110 active:scale-95 transition-all duration-300">
+            <!-- Ripple Effect Animation -->
+            <span class="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-30 pointer-events-none"></span>
+            <i class="fa-brands fa-whatsapp"></i>
+        </a>
+    </div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        const productsData = [
+            { id: 1, name: 'Parametrik Kıvrım Vazo', price: 290, category: 'dekorasyon', rating: 4.9, badge: 'Çok Satılan', modelType: 'vase', image: 'https://images.unsplash.com/photo-1612196808214-b7e239e5f6b7?w=600&auto=format&fit=crop&q=80', desc: 'İpek görünümlü Silk PLA ile üretilmiş modern kıvrımlı vazo.' },
+            { id: 2, name: 'Hexagon Petek Organizer', price: 185, category: 'masaustu', rating: 4.8, badge: 'Yeni', modelType: 'organizer', image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&auto=format&fit=crop&q=80', desc: 'Kalemler ve masaüstü eşyaları için modüler petek tasarımı.' },
+            { id: 3, name: 'Low-Poly Geometrik Heykel', price: 340, category: 'figur', rating: 5.0, badge: 'Özel', modelType: 'artifact', image: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80', desc: 'Minimalist açılı yüzeylere sahip detaylı masaüstü koleksiyon heykeli.' },
+            { id: 4, name: 'Voronoi Gölge Lambası', price: 420, category: 'aydinlatma', rating: 4.9, badge: 'Trend', modelType: 'lamp', image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&auto=format&fit=crop&q=80', desc: 'Işık açıldığında duvara organik desenler yansıtan parametrik abajur.' },
+            { id: 5, name: 'Minimalist Kulaklık Standı', price: 260, category: 'masaustu', rating: 4.7, badge: '', modelType: 'organizer', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80', desc: 'Oyuncu ve çalışma kulaklıkları için ergonomik 3D kulaklık askısı.' },
+            { id: 6, name: 'Dalga Yüzeyli Saksı', price: 210, category: 'dekorasyon', rating: 4.8, badge: '', modelType: 'vase', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=600&auto=format&fit=crop&q=80', desc: 'Sukulent ve küçük bitkiler için su sızdırmaz iç kaplamalı saksı.' }
+        ];
+
+        let cart = [];
+        let heroScene, heroCamera, heroRenderer, heroControls, heroMesh;
+        let currentHeroColor = 0x4f46e5;
+        let isHeroWireframe = false;
+
+        // Studio state
+        let studioScene, studioCamera, studioRenderer, studioControls, studioMesh;
+        let studioCurrentModel = 'vase';
+        let studioCurrentColor = 0x4f46e5;
+        let studioCurrentMat = 'matte';
+        let studioBasePrice = 290;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initHero3D();
+            renderCatalogItems('all');
+            initCartEvents();
+            initSearchLogic();
+            initStudio3D();
+        });
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                resizeHeroCanvas();
+                resizeStudioCanvas();
+            }, 150);
+        });
+
+        function initHero3D() {
+            const container = document.getElementById('hero3dCanvas');
+            if(!container) return;
+
+            container.innerHTML = '';
+
+            const width = container.clientWidth || container.getBoundingClientRect().width || 360;
+            const height = container.clientHeight || container.getBoundingClientRect().height || 360;
+
+            heroScene = new THREE.Scene();
+
+            heroCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            heroCamera.position.set(0, 2.2, 6.5);
+
+            heroRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            heroRenderer.setSize(width, height);
+            heroRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            heroRenderer.shadowMap.enabled = true;
+            container.appendChild(heroRenderer.domElement);
+
+            if (typeof THREE.OrbitControls !== 'undefined') {
+                heroControls = new THREE.OrbitControls(heroCamera, heroRenderer.domElement);
+                heroControls.enableDamping = true;
+                heroControls.dampingFactor = 0.05;
+                heroControls.autoRotate = true;
+                heroControls.autoRotateSpeed = 2.5;
+                heroControls.enableZoom = true;
+                heroControls.minDistance = 3;
+                heroControls.maxDistance = 12;
+            }
+
+            const ambient = new THREE.AmbientLight(0xffffff, 0.95);
+            heroScene.add(ambient);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            mainLight.position.set(6, 10, 6);
+            heroScene.add(mainLight);
+
+            const fillLight = new THREE.DirectionalLight(0x6366f1, 0.7);
+            fillLight.position.set(-6, -2, -4);
+            heroScene.add(fillLight);
+
+            createHeroMesh('vase');
+
+            window.addEventListener('resize', resizeHeroCanvas);
+            if (window.ResizeObserver) {
+                const ro = new ResizeObserver(() => resizeHeroCanvas());
+                ro.observe(container);
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (heroControls) {
+                    heroControls.update();
+                } else if (heroMesh) {
+                    heroMesh.rotation.y += 0.01;
+                }
+                heroRenderer.render(heroScene, heroCamera);
+            }
+            animate();
+        }
+
+        function resizeHeroCanvas() {
+            const container = document.getElementById('hero3dCanvas');
+            if(!container || !heroRenderer || !heroCamera) return;
+            const w = container.clientWidth || container.getBoundingClientRect().width;
+            const h = container.clientHeight || container.getBoundingClientRect().height;
+            if(w > 0 && h > 0) {
+                heroCamera.aspect = w / h;
+                heroCamera.updateProjectionMatrix();
+                heroRenderer.setSize(w, h);
+            }
+        }
+
+        function createHeroMesh(type) {
+            if(!heroScene) return;
+            if(heroMesh) {
+                heroScene.remove(heroMesh);
+                if(heroMesh.geometry) heroMesh.geometry.dispose();
+            }
+
+            let geometry;
+            let useFlatShading = false;
+
+            if(type === 'organizer') {
+                geometry = new THREE.TorusKnotGeometry(1.1, 0.35, 128, 16, 2, 3);
+            } else if(type === 'artifact') {
+                geometry = new THREE.IcosahedronGeometry(1.6, 1);
+                useFlatShading = true;
+            } else if(type === 'lamp') {
+                geometry = new THREE.DodecahedronGeometry(1.7, 1);
+                useFlatShading = true;
+            } else {
+                geometry = new THREE.CylinderGeometry(1.1, 1.8, 3.4, 48, 48, true);
+                const pos = geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const y = pos.getY(i);
+                    const angle = Math.atan2(pos.getZ(i), pos.getX(i));
+                    const wave = Math.sin(y * 4 + angle * 3) * 0.3;
+                    const radius = Math.sqrt(pos.getX(i) * pos.getX(i) + pos.getZ(i) * pos.getZ(i)) + wave;
+                    pos.setX(i, Math.cos(angle) * radius);
+                    pos.setZ(i, Math.sin(angle) * radius);
+                }
+                geometry.computeVertexNormals();
+            }
+
+            const material = new THREE.MeshStandardMaterial({
+                color: currentHeroColor,
+                roughness: 0.25,
+                metalness: 0.1,
+                wireframe: isHeroWireframe,
+                flatShading: useFlatShading,
+                side: THREE.DoubleSide
+            });
+
+            heroMesh = new THREE.Mesh(geometry, material);
+            heroScene.add(heroMesh);
+        }
+
+        function changeHeroModel(type, btnElement) {
+            createHeroMesh(type);
+            document.querySelectorAll('.hero-model-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            if(btnElement) {
+                btnElement.classList.add('bg-brand-600', 'text-white');
+                btnElement.classList.remove('bg-slate-100', 'text-slate-700');
+            }
+        }
+
+        function changeHeroColor(colorHex) {
+            currentHeroColor = colorHex;
+            if(heroMesh && heroMesh.material) {
+                heroMesh.material.color.setHex(colorHex);
+            }
+        }
+
+        function toggleHeroWireframe() {
+            isHeroWireframe = !isHeroWireframe;
+            if(heroMesh && heroMesh.material) {
+                heroMesh.material.wireframe = isHeroWireframe;
+            }
+        }
+
+        function resetHeroCam() {
+            if(heroCamera) {
+                heroCamera.position.set(0, 2.2, 6.5);
+                heroCamera.lookAt(0, 0, 0);
+            }
+            if(heroControls) {
+                heroControls.target.set(0, 0, 0);
+                heroControls.reset();
+            }
+        }
+
+        function initStudio3D() {
+            const container = document.getElementById('studioCanvas');
+            if(!container) return;
+            container.innerHTML = '';
+
+            const w = container.clientWidth || 600;
+            const h = container.clientHeight || 450;
+
+            studioScene = new THREE.Scene();
+            studioCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            studioCamera.position.set(0, 2.5, 6.5);
+
+            studioRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            studioRenderer.setSize(w, h);
+            studioRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(studioRenderer.domElement);
+
+            if (typeof THREE.OrbitControls !== 'undefined') {
+                studioControls = new THREE.OrbitControls(studioCamera, studioRenderer.domElement);
+                studioControls.enableDamping = true;
+                studioControls.dampingFactor = 0.05;
+                studioControls.autoRotate = true;
+                studioControls.autoRotateSpeed = 1.5;
+            }
+
+            const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+            studioScene.add(ambient);
+            const dir = new THREE.DirectionalLight(0xffffff, 1.2);
+            dir.position.set(5, 10, 5);
+            studioScene.add(dir);
+
+            createStudioMesh('vase');
+
+            const wfBtn = document.getElementById('studioWireframeBtn');
+            if(wfBtn) {
+                wfBtn.addEventListener('click', () => {
+                    if(studioMesh && studioMesh.material) {
+                        studioMesh.material.wireframe = !studioMesh.material.wireframe;
+                    }
+                });
+            }
+            const resetBtn = document.getElementById('studioResetCamBtn');
+            if(resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    if(studioCamera) studioCamera.position.set(0, 2.5, 6.5);
+                    if(studioControls) { studioControls.target.set(0,0,0); studioControls.reset(); }
+                });
+            }
+
+            document.querySelectorAll('.studio-color-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const colorHex = parseInt(e.currentTarget.getAttribute('data-color'));
+                    studioCurrentColor = colorHex;
+                    if(studioMesh && studioMesh.material) {
+                        studioMesh.material.color.setHex(colorHex);
+                    }
+                    document.querySelectorAll('.studio-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-brand-600', 'ring-offset-2'));
+                    e.currentTarget.classList.add('ring-2', 'ring-brand-600', 'ring-offset-2');
+                });
+            });
+
+            const studioAddBtn = document.getElementById('studioAddToCartBtn');
+            if(studioAddBtn) {
+                studioAddBtn.addEventListener('click', () => {
+                    const modelNames = { vase: 'Özel Vazo', organizer: 'Özel Organizer', artifact: 'Özel Figür', lamp: 'Özel Voronoi Lamba' };
+                    const finalPrice = studioBasePrice + (studioCurrentMat === 'silk' ? 40 : 0);
+                    const name = `${modelNames[studioCurrentModel] || 'Özel Model'} (${studioCurrentMat === 'silk' ? 'Silk' : 'Mat'})`;
+                    addToCart(`custom-${Date.now()}`, name, finalPrice, 'https://images.unsplash.com/photo-1612196808214-b7e239e5f6b7?w=600&auto=format&fit=crop&q=80');
+                });
+            }
+
+            function animateStudio() {
+                requestAnimationFrame(animateStudio);
+                if(studioControls) studioControls.update();
+                studioRenderer.render(studioScene, studioCamera);
+            }
+            animateStudio();
+        }
+
+        function resizeStudioCanvas() {
+            const container = document.getElementById('studioCanvas');
+            if(!container || !studioRenderer || !studioCamera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if(w > 0 && h > 0) {
+                studioCamera.aspect = w / h;
+                studioCamera.updateProjectionMatrix();
+                studioRenderer.setSize(w, h);
+            }
+        }
+
+        function createStudioMesh(type) {
+            if(!studioScene) return;
+            if(studioMesh) {
+                studioScene.remove(studioMesh);
+                if(studioMesh.geometry) studioMesh.geometry.dispose();
+            }
+
+            let geometry;
+            let useFlat = false;
+
+            if(type === 'organizer') {
+                geometry = new THREE.TorusKnotGeometry(1.1, 0.35, 128, 16, 2, 3);
+            } else if(type === 'artifact') {
+                geometry = new THREE.IcosahedronGeometry(1.6, 1);
+                useFlat = true;
+            } else if(type === 'lamp') {
+                geometry = new THREE.DodecahedronGeometry(1.7, 1);
+                useFlat = true;
+            } else {
+                geometry = new THREE.CylinderGeometry(1.1, 1.8, 3.4, 48, 48, true);
+                const pos = geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const y = pos.getY(i);
+                    const angle = Math.atan2(pos.getZ(i), pos.getX(i));
+                    const wave = Math.sin(y * 4 + angle * 3) * 0.3;
+                    const radius = Math.sqrt(pos.getX(i) * pos.getX(i) + pos.getZ(i) * pos.getZ(i)) + wave;
+                    pos.setX(i, Math.cos(angle) * radius);
+                    pos.setZ(i, Math.sin(angle) * radius);
+                }
+                geometry.computeVertexNormals();
+            }
+
+            const roughness = studioCurrentMat === 'silk' ? 0.1 : 0.5;
+            const metalness = studioCurrentMat === 'silk' ? 0.4 : 0.0;
+
+            const material = new THREE.MeshStandardMaterial({
+                color: studioCurrentColor,
+                roughness: roughness,
+                metalness: metalness,
+                flatShading: useFlat,
+                side: THREE.DoubleSide
+            });
+
+            studioMesh = new THREE.Mesh(geometry, material);
+            studioScene.add(studioMesh);
+        }
+
+        function selectStudioModel(type) {
+            studioCurrentModel = type;
+            const basePrices = { vase: 290, organizer: 185, artifact: 340, lamp: 420 };
+            studioBasePrice = basePrices[type] || 290;
+            createStudioMesh(type);
+            updateStudioPriceDisplay();
+
+            document.querySelectorAll('.model-select-btn').forEach(btn => {
+                btn.classList.remove('border-2', 'border-brand-600', 'bg-brand-50/50', 'text-brand-700');
+                btn.classList.add('border', 'border-slate-200', 'text-slate-700');
+            });
+            if(window.event && window.event.currentTarget) {
+                window.event.currentTarget.classList.add('border-2', 'border-brand-600', 'bg-brand-50/50', 'text-brand-700');
+                window.event.currentTarget.classList.remove('border', 'border-slate-200', 'text-slate-700');
+            }
+        }
+
+        function updateStudioMaterial(matType) {
+            studioCurrentMat = matType;
+            if(studioMesh && studioMesh.material) {
+                studioMesh.material.roughness = matType === 'silk' ? 0.1 : 0.5;
+                studioMesh.material.metalness = matType === 'silk' ? 0.4 : 0.0;
+                studioMesh.material.needsUpdate = true;
+            }
+            updateStudioPriceDisplay();
+        }
+
+        function updateStudioPriceDisplay() {
+            const priceTag = document.getElementById('studioPriceTag');
+            if(priceTag) {
+                const total = studioBasePrice + (studioCurrentMat === 'silk' ? 40 : 0);
+                priceTag.innerText = `₺${total.toFixed(2)}`;
+            }
+        }
+
+        function navigateTo(pageId, categoryFilter = null) {
+            document.querySelectorAll('.page-view').forEach(view => view.classList.add('hidden'));
+            
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            const activeLink = document.getElementById(`nav-${pageId}`);
+            if (activeLink) activeLink.classList.add('active');
+
+            const mobileMenu = document.getElementById('mobileMenu');
+            if(mobileMenu) mobileMenu.classList.add('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (pageId === 'catalog' && categoryFilter) {
+                renderCatalogItems(categoryFilter);
+                document.querySelectorAll('.cat-tab-btn').forEach(btn => {
+                    if (btn.getAttribute('data-category') === categoryFilter) {
+                        btn.classList.add('bg-slate-900', 'text-white');
+                        btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    } else {
+                        btn.classList.remove('bg-slate-900', 'text-white');
+                        btn.classList.add('bg-slate-100', 'text-slate-600');
+                    }
+                });
+            }
+
+            if(pageId === 'studio') {
+                setTimeout(() => resizeStudioCanvas(), 100);
+            }
+        }
+
+        function renderCatalogItems(filter = 'all', searchQuery = '') {
+            const container = document.getElementById('catalogGrid');
+            if(!container) return;
+
+            let filtered = productsData;
+            if(filter !== 'all') {
+                filtered = filtered.filter(p => p.category === filter);
+            }
+            if(searchQuery.trim() !== '') {
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+            }
+
+            if(filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-16 text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-4xl mb-3 block"></i>
+                        <p class="font-bold text-sm">Aradığınız kriterlere uygun model bulunamadı.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="product-card bg-white rounded-3xl p-5 border border-slate-200 card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="relative aspect-square rounded-2xl bg-slate-100 mb-4 overflow-hidden group">
+                            ${item.badge ? `<span class="absolute top-3 left-3 bg-brand-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md shadow-md z-10">${item.badge}</span>` : ''}
+                            <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/500x500/f1f5f9/4f46e5?text=3D+Model';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">${item.category}</span>
+                        <h3 class="font-extrabold text-slate-900 text-lg mb-1">${item.name}</h3>
+                        <p class="text-xs text-slate-500 mb-4 line-clamp-2">${item.desc}</p>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100 mb-4">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block font-medium">Fiyat</span>
+                                <span class="font-mono font-black text-xl text-slate-900">₺${item.price.toFixed(2)}</span>
+                            </div>
+                            <div class="flex items-center gap-1 text-amber-400 text-xs">
+                                <i class="fa-solid fa-star"></i>
+                                <span class="font-bold text-slate-700">${item.rating}</span>
+                            </div>
+                        </div>
+                        <button onclick="addToCart('${item.id}', '${item.name}', ${item.price}, '${item.image}')" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-brand-600 text-white font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-cart-plus"></i> Sepete Ekle
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Tab click handlers
+        document.querySelectorAll('.cat-tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const cat = e.currentTarget.getAttribute('data-category');
+                document.querySelectorAll('.cat-tab-btn').forEach(b => {
+                    b.classList.remove('bg-slate-900', 'text-white');
+                    b.classList.add('bg-slate-100', 'text-slate-600');
+                });
+                e.currentTarget.classList.add('bg-slate-900', 'text-white');
+                renderCatalogItems(cat);
+            });
+        });
+
+        // Catalog live search
+        const catSearch = document.getElementById('catalogSearchInput');
+        if(catSearch) {
+            catSearch.addEventListener('input', (e) => {
+                renderCatalogItems('all', e.target.value);
+            });
+        }
+
+        function toggleCart(open) {
+            const drawer = document.getElementById('cartDrawer');
+            const content = document.getElementById('cartContent');
+            if(!drawer || !content) return;
+            if (open) {
+                drawer.classList.remove('pointer-events-none', 'opacity-0');
+                drawer.classList.add('opacity-100');
+                content.classList.remove('translate-x-full');
+            } else {
+                drawer.classList.add('pointer-events-none', 'opacity-0');
+                drawer.classList.remove('opacity-100');
+                content.classList.add('translate-x-full');
+            }
+        }
+
+        function initCartEvents() {
+            const toggleBtn = document.getElementById('cartToggleBtn');
+            const closeBtn = document.getElementById('cartCloseBtn');
+            const backdrop = document.getElementById('cartBackdrop');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const mobileMenu = document.getElementById('mobileMenu');
+
+            if (toggleBtn) toggleBtn.addEventListener('click', () => toggleCart(true));
+            if (closeBtn) closeBtn.addEventListener('click', () => toggleCart(false));
+            if (backdrop) backdrop.addEventListener('click', () => toggleCart(false));
+
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        }
+
+        function addToCart(id, name, price, image = '') {
+            const existing = cart.find(item => item.id == id);
+            if(existing) existing.qty++;
+            else cart.push({ id, name, price, image, qty: 1 });
+            
+            updateCartUI();
+            toggleCart(true);
+        }
+
+        function updateCartUI() {
+            const cartList = document.getElementById('cartItemsList');
+            const badge = document.getElementById('cartCountBadge');
+            const subtotal = document.getElementById('subtotalPrice');
+            const total = document.getElementById('totalPriceCart');
+
+            const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+            if(badge) badge.innerText = totalItems;
+
+            if(!cartList) return;
+
+            if(cart.length === 0) {
+                cartList.innerHTML = `
+                    <div id="emptyCartMsg" class="text-center py-16 text-slate-400 space-y-3">
+                        <i class="fa-solid fa-box-open text-5xl text-slate-300"></i>
+                        <p class="font-medium text-sm">Sepetinizde henüz ürün bulunmuyor.</p>
+                    </div>`;
+                if(subtotal) subtotal.innerText = '₺0.00';
+                if(total) total.innerText = '₺0.00';
+                return;
+            }
+
+            let sum = 0;
+            cartList.innerHTML = cart.map((item, idx) => {
+                sum += item.price * item.qty;
+                return `
+                    <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-2xl border border-slate-200 gap-3">
+                        <div class="flex items-center gap-3">
+                            ${item.image ? `<img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200">` : ''}
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-900 mb-1">${item.name}</h4>
+                                <span class="font-mono text-xs font-bold text-brand-600">₺${item.price.toFixed(2)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="changeCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100">-</button>
+                            <span class="text-xs font-mono font-bold">${item.qty}</span>
+                            <button onclick="changeCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100">+</button>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            if(subtotal) subtotal.innerText = `₺${sum.toFixed(2)}`;
+            if(total) total.innerText = `₺${sum.toFixed(2)}`;
+        }
+
+        function changeCartQty(idx, delta) {
+            cart[idx].qty += delta;
+            if(cart[idx].qty <= 0) cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function checkoutAction() {
+            if(cart.length === 0) {
+                alert('Sepetiniz boş. Lütfen önce ürün ekleyin.');
+                return;
+            }
+            alert('Siparişiniz başarıyla alındı! Teşekkür ederiz.');
+            cart = [];
+            updateCartUI();
+            toggleCart(false);
+        }
+
+        function toggleSearchModal(open) {
+            const modal = document.getElementById('searchModal');
+            const modalBox = document.getElementById('searchModalBox');
+            if(!modal || !modalBox) return;
+            if(open) {
+                modal.classList.remove('pointer-events-none', 'opacity-0');
+                modalBox.classList.remove('scale-95');
+                const searchInput = document.getElementById('searchInput');
+                if(searchInput) searchInput.focus();
+            } else {
+                modal.classList.add('pointer-events-none', 'opacity-0');
+                modalBox.classList.add('scale-95');
+            }
+        }
+
+        function initSearchLogic() {
+            const input = document.getElementById('searchInput');
+            const results = document.getElementById('searchResults');
+            if(!input || !results) return;
+
+            input.addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase().trim();
+                if(!q) {
+                    results.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Aramaya başlamak için bir kelime yazın...</p>`;
+                    return;
+                }
+                const matched = productsData.filter(p => p.name.toLowerCase().includes(q) || p.category.includes(q));
+                if(matched.length === 0) {
+                    results.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Hiçbir model bulunamadı.</p>`;
+                    return;
+                }
+                results.innerHTML = matched.map(m => `
+                    <div onclick="navigateTo('catalog'); toggleSearchModal(false);" class="p-3 rounded-xl bg-slate-50 hover:bg-brand-50 border border-slate-200/80 cursor-pointer flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <img src="${m.image}" alt="${m.name}" class="w-10 h-10 rounded-lg object-cover border border-slate-200">
+                            <div>
+                                <span class="font-bold text-slate-900 block text-xs">${m.name}</span>
+                                <span class="text-[10px] text-slate-400 uppercase">${m.category}</span>
+                            </div>
+                        </div>
+                        <span class="font-mono text-xs font-bold text-brand-600">₺${m.price}</span>
+                    </div>
+                `).join('');
+            });
+        }
+
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            alert('Mesajınız tarafımıza ulaştı. En kısa sürede sizinle iletişime geçeceğiz!');
+            e.target.reset();
+        }
+    </script>
+</body>
+</html>
